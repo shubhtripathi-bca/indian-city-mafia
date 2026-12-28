@@ -2,75 +2,111 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>INDIAN CITY MAFIA</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>INDIAN CITY MAFIA - 3D Open World</title>
   <link rel="stylesheet" href="./styles/main.css" />
-
-  <!-- Three.js CDN Import Map (no bundler needed for Vercel) -->
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-        "three/examples/jsm/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
       }
     }
   </script>
 </head>
 <body>
-  <!-- 3D Game Canvas -->
   <canvas id="game-canvas"></canvas>
 
-  <!-- Main Menu Overlay -->
-  <div id="main-menu" class="screen active">
-    <div class="menu-overlay">
-      <img src="./assets/ui/logo.png" alt="INDIAN CITY MAFIA" class="game-logo" onerror="this.style.display='none'" />
-      <h1 class="fallback-title">INDIAN CITY MAFIA</h1>
-      <button id="play-btn" class="btn-primary">PLAY</button>
-      <p class="controls-hint">PC: WASD Move • E Car • F Fight • Shift Sprint</p>
+  <!-- Loading Screen -->
+  <div id="loading-screen" class="overlay active">
+    <div class="loader-box">
+      <h1 class="game-title">INDIAN CITY <span>MAFIA</span></h1>
+      <p class="loader-subtitle">Loading Open World...</p>
+      <div class="progress-track">
+        <div id="loading-bar" class="progress-fill"></div>
+      </div>
+      <p id="loading-percent" class="loader-percent">0%</p>
     </div>
   </div>
 
-  <!-- Gameplay HUD -->
-  <div id="hud" class="hidden">
-    <!-- Top Left: Health & Wanted Level -->
-    <div class="hud-top-left">
-      <div class="bar-wrap">
-        <div id="health-bar" class="bar-fill health"></div>
-      </div>
-      <div id="wanted-stars" class="wanted-stars">★ ★ ★ ★ ★</div>
-      <div id="money-display" class="money">₹ 500</div>
-    </div>
+  <!-- Main Menu -->
+  <div id="main-menu" class="overlay">
+    <div class="menu-backdrop"></div>
+    <div class="menu-card">
+      <h1 class="game-title">INDIAN CITY <span>MAFIA</span></h1>
+      <p class="menu-tagline">3D Open World Action</p>
 
-    <!-- Top Right: Minimap & Mission -->
-    <div class="hud-top-right">
-      <canvas id="minimap" width="130" height="130"></canvas>
-      <div id="mission-text" class="mission-box">Explore Indian City</div>
-    </div>
-
-    <!-- Bottom Right: Speedometer (shows when driving) -->
-    <div id="speed-box" class="speed-box hidden">
-      <span id="speed-value">0</span> <small>KM/H</small>
-    </div>
-
-    <!-- Mobile Touch Controls -->
-    <div id="mobile-controls" class="mobile-controls">
-      <div class="dpad">
-        <button id="btn-up" class="touch-btn">▲</button>
-        <div class="dpad-row">
-          <button id="btn-left" class="touch-btn">◀</button>
-          <button id="btn-down" class="touch-btn">▼</button>
-          <button id="btn-right" class="touch-btn">▶</button>
+      <div class="graphics-selector">
+        <span class="graphics-label">GRAPHICS QUALITY</span>
+        <div class="graphics-buttons">
+          <button class="gfx-btn" data-quality="low">LOW</button>
+          <button class="gfx-btn active" data-quality="medium">MEDIUM</button>
+          <button class="gfx-btn" data-quality="high">HIGH</button>
         </div>
       </div>
-      <div class="action-pad">
-        <button id="btn-car" class="touch-btn action">CAR</button>
-        <button id="btn-fight" class="touch-btn action">HIT</button>
-        <button id="btn-sprint" class="touch-btn action">RUN</button>
-      </div>
+
+      <button id="play-btn" class="primary-btn">START GAME</button>
+      <p class="controls-hint">PC: WASD Drive/Walk • Shift Run • E Car • F Hit | Mobile: Joystick + Touch</p>
     </div>
   </div>
 
-  <!-- Main Game Entry -->
+  <!-- Rotate Phone Warning (Portrait Mode) -->
+  <div id="rotate-overlay" class="rotate-overlay">
+    <div class="rotate-box">
+      <div class="phone-icon">📱↻</div>
+      <h2>Rotate Your Phone</h2>
+      <p>Please turn your phone horizontally (landscape mode) for the best GTA-style experience.</p>
+      <button id="dismiss-rotate-btn" class="secondary-btn">Continue Anyway</button>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Left: Health, Money, Wanted -->
+    <div class="hud-top-left">
+      <div class="health-wrap">
+        <div id="health-bar" class="health-fill"></div>
+      </div>
+      <div class="stats-row">
+        <div id="money-display" class="money-badge">₹ 500</div>
+        <div id="wanted-stars" class="wanted-stars">★ ★ ★ ★ ★</div>
+      </div>
+    </div>
+
+    <!-- Top Right: Minimap + Fullscreen + Settings -->
+    <div class="hud-top-right">
+      <div class="top-tools">
+        <button id="gfx-cycle-btn" class="tool-btn" title="Graphics Quality">GFX: MED</button>
+        <button id="fullscreen-btn" class="tool-btn" title="Fullscreen">⛶</button>
+      </div>
+      <div class="minimap-wrap">
+        <canvas id="minimap" width="120" height="120"></canvas>
+      </div>
+    </div>
+
+    <!-- Speedometer (Visible inside Car) -->
+    <div id="speed-box" class="speed-box hidden">
+      <span id="speed-value">0</span>
+      <small>KM/H</small>
+    </div>
+
+    <!-- Bottom Left: Analog Joystick -->
+    <div id="joystick-zone" class="joystick-zone">
+      <div id="joystick-base" class="joystick-base">
+        <div id="joystick-stick" class="joystick-stick"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Action Buttons -->
+    <div class="action-buttons">
+      <button id="btn-car" class="action-btn car-btn">CAR</button>
+      <button id="btn-fight" class="action-btn hit-btn">HIT</button>
+      <button id="btn-sprint" class="action-btn run-btn">RUN</button>
+    </div>
+  </div>
+
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>
