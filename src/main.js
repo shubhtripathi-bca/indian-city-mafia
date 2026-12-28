@@ -284,3 +284,34 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
+// --- Landmark Buildings (Real Photos on Front Wall) ---
+const texLoader = new THREE.TextureLoader();
+
+function addLandmarkBuilding(x, z, w, h, d, imageUrl, rotY = 0) {
+  const tex = texLoader.load(imageUrl);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const frontMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xc8c0b4, roughness: 0.9 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 });
+
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d),
+    [wallMat, wallMat, roofMat, roofMat, frontMat, wallMat]
+  );
+  mesh.position.set(x, h / 2, z);
+  mesh.rotation.y = rotY;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+
+  colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
+}
+
+// 1. City Hospital (Right-front side)
+addLandmarkBuilding(28, -28, 22, 16, 16, './assets/sprites/hospital.png', 0);
+
+// 2. Bharat Petrol Pump & Garage (Left-front side)
+addLandmarkBuilding(-28, -28, 22, 11, 16, './assets/sprites/petrol-pump.png', 0);
+
+// 3. Police Station (Road ke doosri taraf)
+addLandmarkBuilding(28, 28, 22, 14, 16, './assets/sprites/police-station.png', Math.PI);
