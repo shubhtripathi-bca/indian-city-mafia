@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>INDIAN CITY MAFIA</title>
+  <link rel="stylesheet" href="./styles/main.css" />
+
+  <!-- Three.js CDN Import Map (no bundler needed for Vercel) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/examples/jsm/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D Game Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Main Menu Overlay -->
+  <div id="main-menu" class="screen active">
+    <div class="menu-overlay">
+      <img src="./assets/ui/logo.png" alt="INDIAN CITY MAFIA" class="game-logo" onerror="this.style.display='none'" />
+      <h1 class="fallback-title">INDIAN CITY MAFIA</h1>
+      <button id="play-btn" class="btn-primary">PLAY</button>
+      <p class="controls-hint">PC: WASD Move • E Car • F Fight • Shift Sprint</p>
+    </div>
+  </div>
+
+  <!-- Gameplay HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Left: Health & Wanted Level -->
+    <div class="hud-top-left">
+      <div class="bar-wrap">
+        <div id="health-bar" class="bar-fill health"></div>
+      </div>
+      <div id="wanted-stars" class="wanted-stars">★ ★ ★ ★ ★</div>
+      <div id="money-display" class="money">₹ 500</div>
+    </div>
+
+    <!-- Top Right: Minimap & Mission -->
+    <div class="hud-top-right">
+      <canvas id="minimap" width="130" height="130"></canvas>
+      <div id="mission-text" class="mission-box">Explore Indian City</div>
+    </div>
+
+    <!-- Bottom Right: Speedometer (shows when driving) -->
+    <div id="speed-box" class="speed-box hidden">
+      <span id="speed-value">0</span> <small>KM/H</small>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="mobile-controls" class="mobile-controls">
+      <div class="dpad">
+        <button id="btn-up" class="touch-btn">▲</button>
+        <div class="dpad-row">
+          <button id="btn-left" class="touch-btn">◀</button>
+          <button id="btn-down" class="touch-btn">▼</button>
+          <button id="btn-right" class="touch-btn">▶</button>
+        </div>
+      </div>
+      <div class="action-pad">
+        <button id="btn-car" class="touch-btn action">CAR</button>
+        <button id="btn-fight" class="touch-btn action">HIT</button>
+        <button id="btn-sprint" class="touch-btn action">RUN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Game Entry -->
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
