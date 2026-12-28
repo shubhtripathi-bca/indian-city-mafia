@@ -718,11 +718,7 @@ function drawMinimap(pos) {
     minimapCtx.strokeStyle = '#facc15'; minimapCtx.lineWidth = 2;
     minimapCtx.beginPath(); minimapCtx.moveTo(cx, cy); minimapCtx.lineTo(cx + (destination.x - pos.x) * scale, cy + (destination.z - pos.z) * scale); minimapCtx.stroke();
   }
-      trafficCars.forEach((car) => {
-      car.position.x += car.userData.dir * car.userData.speed * dt;
-      if (car.position.x > 640) car.position.x = -640;
-      if (car.position.x < -640) car.position.x = 640;
-    });
+      
   minimapCtx.fillStyle = '#ff6b1a';
   minimapCtx.beginPath(); minimapCtx.arc(cx, cy, 4, 0, Math.PI * 2); minimapCtx.fill();
 }
@@ -778,7 +774,12 @@ function animate(now) {
   const dt = Math.min((now - lastTime) / 1000, 0.05);
   lastTime = now;
 
-  if (gameStarted && !isPaused) {
+  if (gameStarted && !isPaused) { trafficCars.forEach((car) => {
+   car.position.x += car.userData.dir * car.userData.speed * dt;
+   if (car.position.x > 640) car.position.x = -640;
+   if (car.position.x < -640) car.position.x = 640;
+ });
+                                  
     trafficCar1.group.position.x += 12 * dt;
     if (trafficCar1.group.position.x > 640) trafficCar1.group.position.x = -640;
     trafficCar2.group.position.x -= 14 * dt;
