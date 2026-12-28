@@ -15,6 +15,12 @@
       }
     }
   </script>
+    <script>
+    window.onerror = function (msg, url, line) {
+      alert("ERROR: " + msg + "\nLine: " + line);
+    };
+    </script>
+  
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
