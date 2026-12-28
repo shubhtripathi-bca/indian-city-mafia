@@ -484,7 +484,6 @@ enterCarBtn?.addEventListener('click', toggleCar);
 document.getElementById('btn-cam')?.addEventListener('click', () => { camMode = (camMode + 1) % 3; });
 
 // Pause, Steering Mode & Map Buttons
-document.getElementById('pause-btn')?.addEventListener('click', () => { isPaused = true; pauseMenu.clas
 document.getElementById('pause-btn')?.addEventListener('click', () => { isPaused = true; pauseMenu.classList.add('active'); });
 document.getElementById('resume-btn')?.addEventListener('click', () => { isPaused = false; pauseMenu.classList.remove('active'); });
 document.getElementById('respawn-btn')?.addEventListener('click', () => { isPaused = false; pauseMenu.classList.remove('active'); respawnAtHospital(); });
