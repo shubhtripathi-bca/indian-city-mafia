@@ -252,3 +252,29 @@ html, body {
   display: flex; align-items: center; justify-content: center;
   color: #ff6b1a; font-size: 2rem; font-weight: 900;
 }
+.enter-car-btn {
+  position: fixed;
+  bottom: max(136px, 26vh);
+  right: max(16px, env(safe-area-inset-right));
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 2px solid #38bdf8;
+  background: rgba(14, 165, 233, 0.92);
+  color: #fff;
+  font-weight: 900;
+  font-size: 0.78rem;
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 30;
+}
+
+.drive-top-right-btns {
+  position: fixed;
+  bottom: max(118px, 24vh);
+  right: max(16px, env(safe-area-inset-right));
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+  z-index: 30;
+}
+
