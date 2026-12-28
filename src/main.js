@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Vehicle } from './entities/Vehicle.js';
 import { NPCManager } from './ai/NPCManager.js';
 import { loadFrontSpriteTexture } from './utils/SpriteCropper.js';
@@ -501,6 +502,44 @@ function attachVehicleSprite(vehicle, url) {
 }
 attachVehicleSprite(trafficCar1, './assets/sprites/auto-rickshaw.png');
 attachVehicleSprite(trafficCar2, './assets/sprites/hatchback.png');
+// --- 1 GLB Model se 20 Alag Color Wali Chalti Cars + Driver ---
+const trafficLoader = new GLTFLoader();
+const carColors = [
+  0xe11d48, 0x2563eb, 0xfacc15, 0x16a34a, 0x0f172a,
+  0xffffff, 0xf97316, 0x9333ea, 0x06b6d4, 0x64748b
+];
+const trafficCars = [];
+
+trafficLoader.load('./assets/models/car.glb', (gltf) => {
+  const baseCar = gltf.scene;
+  for (let i = 0; i < 20; i++) {
+    const car = baseCar.clone(true);
+    const color = carColors[i % carColors.length];
+    car.traverse((node) => {
+      if (node.isMesh && node.material) {
+        node.material = node.material.clone();
+        if (!node.name.toLowerCase().includes('wheel') && !node.name.toLowerCase().includes('glass')) {
+          node.material.color.setHex(color);
+        }
+        node.castShadow = true;
+      }
+    });
+    // Car ke andar driver ka head
+    const driverHead = new THREE.Mesh(
+      new THREE.BoxGeometry(0.38, 0.38, 0.38),
+      new THREE.MeshStandardMaterial({ color: 0xd9a077 })
+    );
+    driverHead.position.set(-0.35, 1.35, 0.1);
+    car.add(driverHead);
+
+    const laneZ = i % 2 === 0 ? 5 : -5;
+    car.position.set(-450 + i * 48, 0, laneZ);
+    car.rotation.y = i % 2 === 0 ? Math.PI / 2 : -Math.PI / 2;
+    car.userData = { speed: 8 + (i % 5) * 2.5, dir: i % 2 === 0 ? 1 : -1 };
+    scene.add(car);
+    trafficCars.push(car);
+  }
+});
 
 const npcManager = new NPCManager(scene, eventBus, colliders);
 
@@ -679,6 +718,11 @@ function drawMinimap(pos) {
     minimapCtx.strokeStyle = '#facc15'; minimapCtx.lineWidth = 2;
     minimapCtx.beginPath(); minimapCtx.moveTo(cx, cy); minimapCtx.lineTo(cx + (destination.x - pos.x) * scale, cy + (destination.z - pos.z) * scale); minimapCtx.stroke();
   }
+      trafficCars.forEach((car) => {
+      car.position.x += car.userData.dir * car.userData.speed * dt;
+      if (car.position.x > 640) car.position.x = -640;
+      if (car.position.x < -640) car.position.x = 640;
+    });
   minimapCtx.fillStyle = '#ff6b1a';
   minimapCtx.beginPath(); minimapCtx.arc(cx, cy, 4, 0, Math.PI * 2); minimapCtx.fill();
 }
