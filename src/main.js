@@ -197,8 +197,7 @@ function createBuildingTexture(baseColor, accentColor) {
   ctx.fillStyle = accentColor;
   ctx.fillRect(0, 240, 256, 16);
 
-  const tex = new THREE.CanvasTexture(c);
-  return tex;
+  return new THREE.CanvasTexture(c);
 }
 
 // --- World Ground & Roads ---
@@ -568,7 +567,6 @@ function animate(now) {
   };
 
   if (gameStarted) {
-    // Simple moving traffic on road
     trafficCar1.group.position.x += 6.5 * dt;
     if (trafficCar1.group.position.x > 95) trafficCar1.group.position.x = -95;
     trafficCar2.group.position.x -= 8.0 * dt;
@@ -581,8 +579,8 @@ function animate(now) {
       const turn = (moveInput.left ? 1 : 0) - (moveInput.right ? 1 : 0);
       const moveZ = (moveInput.forward ? 1 : 0) - (moveInput.backward ? 1 : 0);
       playerGroup.rotation.y += turn * 2.8 * dt;
-            const speed = moveInput.sprint ? 10.5 : 6.2;
-      const dir = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), playerGroup.rotation.y);
+      const speed = moveInput.sprint ? 10.5 : 6.2;
+            const dir = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), playerGroup.rotation.y);
       playerGroup.position.x = THREE.MathUtils.clamp(playerGroup.position.x + dir.x * moveZ * speed * dt, -95, 95);
       playerGroup.position.z = THREE.MathUtils.clamp(playerGroup.position.z + dir.z * moveZ * speed * dt, -95, 95);
     }
@@ -592,7 +590,6 @@ function animate(now) {
     healthBar.style.width = `${health}%`;
     drawMinimap(activeObj.position);
 
-    // Dynamic camera follow (pulls back smoothly with car speed)
     const speedFactor = inCar ? Math.min(playerCar.getSpeedKMH() / 80, 1) * 2.8 : 0;
     const camOffset = new THREE.Vector3(0, inCar ? 5.2 + speedFactor * 0.4 : 4.0, inCar ? -10.5 - speedFactor : -7.8)
       .applyAxisAngle(new THREE.Vector3(0, 1, 0), activeObj.rotation.y);
@@ -602,7 +599,6 @@ function animate(now) {
     camTarget.lerp(new THREE.Vector3(activeObj.position.x, activeObj.position.y + 1.6, activeObj.position.z), 0.15);
     camera.lookAt(camTarget);
   } else {
-    // Cinematic idle orbit camera on menu screen
     const t = now * 0.00025;
     camera.position.set(Math.cos(t) * 28, 12, Math.sin(t) * 28);
     camera.lookAt(0, 2, 0);
