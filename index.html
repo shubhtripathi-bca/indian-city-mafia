@@ -7,8 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>INDIAN CITY MAFIA - 3D Open World</title>
   <link rel="stylesheet" href="./styles/main.css" />
-  
-      <script type="importmap">
+  <script type="importmap">
     {
       "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -16,9 +15,7 @@
         "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
       }
     }
-      </script>
-  
-  
+  </script>
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
@@ -27,10 +24,8 @@
   <div id="loading-screen" class="overlay active">
     <div class="loader-box">
       <h1 class="game-title">INDIAN CITY <span>MAFIA</span></h1>
-      <p class="loader-subtitle">Loading Open World...</p>
-      <div class="progress-track">
-        <div id="loading-bar" class="progress-fill"></div>
-      </div>
+      <p class="loader-subtitle">Building 3D Open World...</p>
+      <div class="progress-track"><div id="loading-bar" class="progress-fill"></div></div>
       <p id="loading-percent" class="loader-percent">0%</p>
     </div>
   </div>
@@ -41,7 +36,6 @@
     <div class="menu-card">
       <h1 class="game-title">INDIAN CITY <span>MAFIA</span></h1>
       <p class="menu-tagline">3D Open World Action</p>
-
       <div class="graphics-selector">
         <span class="graphics-label">GRAPHICS QUALITY</span>
         <div class="graphics-buttons">
@@ -50,64 +44,135 @@
           <button class="gfx-btn" data-quality="high">HIGH</button>
         </div>
       </div>
-
       <button id="play-btn" class="primary-btn">START GAME</button>
-      <p class="controls-hint">PC: WASD Drive/Walk • Shift Run • E Car • F Hit | Mobile: Joystick + Touch</p>
+      <p class="controls-hint">PC: WASD Move/Drive • Space Jump/Handbrake • Shift Run • E Enter/Exit • F Hit • M Map</p>
     </div>
   </div>
 
-  <!-- Rotate Phone Warning (Portrait Mode) -->
+  <!-- Pause Menu -->
+  <div id="pause-menu" class="overlay">
+    <div class="menu-card">
+      <h2 class="game-title" style="font-size:1.6rem;">PAUSED</h2>
+      <div class="graphics-selector">
+        <span class="graphics-label">GRAPHICS</span>
+        <div class="graphics-buttons">
+          <button class="gfx-btn" data-quality="low">LOW</button>
+          <button class="gfx-btn active" data-quality="medium">MEDIUM</button>
+          <button class="gfx-btn" data-quality="high">HIGH</button>
+        </div>
+      </div>
+      <div class="graphics-selector">
+        <span class="graphics-label">CAR STEERING</span>
+        <div class="graphics-buttons">
+          <button id="steer-mode-btn" class="gfx-btn active">BUTTONS</button>
+          <button id="steer-mode-wheel" class="gfx-btn">WHEEL</button>
+        </div>
+      </div>
+      <button id="resume-btn" class="primary-btn">RESUME</button>
+      <button id="respawn-btn" class="secondary-btn" style="width:100%;">RESPAWN AT HOSPITAL</button>
+    </div>
+  </div>
+
+  <!-- Full City Map Overlay -->
+  <div id="map-overlay" class="overlay">
+    <div class="map-modal">
+      <div class="map-header">
+        <h3>CITY MAP <small>(Tap to set route)</small></h3>
+        <button id="close-map-btn" class="tool-btn">✕</button>
+      </div>
+      <canvas id="full-map" width="520" height="360"></canvas>
+      <div class="map-legend">
+        <span><i style="background:#ff6b1a"></i> You</span>
+        <span><i style="background:#ef4444"></i> Hospital</span>
+        <span><i style="background:#3b82f6"></i> Police</span>
+        <span><i style="background:#f59e0b"></i> Petrol</span>
+        <span><i style="background:#22c55e"></i> Garage</span>
+        <button id="clear-route-btn" class="tool-btn">Clear Route</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rotate Phone Prompt -->
   <div id="rotate-overlay" class="rotate-overlay">
     <div class="rotate-box">
       <div class="phone-icon">📱↻</div>
       <h2>Rotate Your Phone</h2>
-      <p>Please turn your phone horizontally (landscape mode) for the best GTA-style experience.</p>
+      <p>Turn your phone horizontally for the best open-world experience.</p>
       <button id="dismiss-rotate-btn" class="secondary-btn">Continue Anyway</button>
     </div>
   </div>
 
+  <!-- Status Toast (Busted / Respawn / Route) -->
+  <div id="status-toast" class="status-toast hidden"></div>
+
   <!-- In-Game HUD -->
   <div id="hud" class="hidden">
-    <!-- Top Left: Health, Money, Wanted -->
+    <!-- Top Left -->
     <div class="hud-top-left">
-      <div class="health-wrap">
-        <div id="health-bar" class="health-fill"></div>
-      </div>
+      <div class="health-wrap"><div id="health-bar" class="health-fill"></div></div>
       <div class="stats-row">
         <div id="money-display" class="money-badge">₹ 500</div>
         <div id="wanted-stars" class="wanted-stars">★ ★ ★ ★ ★</div>
       </div>
+      <div id="car-health-wrap" class="health-wrap car-hp hidden">
+        <div id="car-health-bar" class="health-fill car-hp-fill"></div>
+      </div>
     </div>
 
-    <!-- Top Right: Minimap + Fullscreen + Settings -->
+    <!-- Top Right -->
     <div class="hud-top-right">
       <div class="top-tools">
-        <button id="gfx-cycle-btn" class="tool-btn" title="Graphics Quality">GFX: MED</button>
-        <button id="fullscreen-btn" class="tool-btn" title="Fullscreen">⛶</button>
+        <button id="pause-btn" class="tool-btn">⏸</button>
+        <button id="map-btn" class="tool-btn">MAP</button>
+        <button id="gfx-cycle-btn" class="tool-btn">GFX: MED</button>
+        <button id="fullscreen-btn" class="tool-btn">⛶</button>
       </div>
-      <div class="minimap-wrap">
+      <div class="minimap-wrap" id="minimap-tap">
         <canvas id="minimap" width="120" height="120"></canvas>
       </div>
     </div>
 
-    <!-- Speedometer (Visible inside Car) -->
-    <div id="speed-box" class="speed-box hidden">
-      <span id="speed-value">0</span>
-      <small>KM/H</small>
-    </div>
+    <!-- Enter Car Contextual Prompt -->
+    <button id="btn-enter-car" class="enter-car-btn hidden">ENTER CAR</button>
 
-    <!-- Bottom Left: Analog Joystick -->
-    <div id="joystick-zone" class="joystick-zone">
-      <div id="joystick-base" class="joystick-base">
-        <div id="joystick-stick" class="joystick-stick"></div>
+    <!-- WALKING CONTROLS -->
+    <div id="walking-controls">
+      <div id="joystick-zone" class="joystick-zone">
+        <div id="joystick-base" class="joystick-base">
+          <div id="joystick-stick" class="joystick-stick"></div>
+        </div>
+      </div>
+      <div class="action-buttons">
+        <button id="btn-jump" class="action-btn jump-btn">JUMP</button>
+        <button id="btn-fight" class="action-btn hit-btn">HIT</button>
+        <button id="btn-sprint" class="action-btn run-btn">RUN</button>
       </div>
     </div>
 
-    <!-- Bottom Right: Action Buttons -->
-    <div class="action-buttons">
-      <button id="btn-car" class="action-btn car-btn">CAR</button>
-      <button id="btn-fight" class="action-btn hit-btn">HIT</button>
-      <button id="btn-sprint" class="action-btn run-btn">RUN</button>
+    <!-- DRIVING CONTROLS -->
+    <div id="driving-controls" class="hidden">
+      <div id="speed-box" class="speed-box">
+        <span id="speed-value">0</span><small>KM/H</small>
+      </div>
+      <div class="drive-top-right-btns">
+        <button id="btn-cam" class="tool-btn">CAM</button>
+        <button id="btn-exit-car" class="tool-btn exit-btn">EXIT CAR</button>
+      </div>
+      <!-- Steering Buttons -->
+      <div id="steer-buttons" class="steer-group">
+        <button id="btn-steer-left" class="drive-btn">◀</button>
+        <button id="btn-steer-right" class="drive-btn">▶</button>
+      </div>
+      <!-- Optional Virtual Steering Wheel -->
+      <div id="steer-wheel-wrap" class="wheel-wrap hidden">
+        <div id="steer-wheel" class="steer-wheel">◎</div>
+      </div>
+      <!-- Pedals -->
+      <div class="pedal-group">
+        <button id="btn-handbrake" class="drive-btn handbrake-btn">P</button>
+        <button id="btn-brake" class="drive-btn brake-btn">BRK</button>
+        <button id="btn-gas" class="drive-btn gas-btn">GAS</button>
+      </div>
     </div>
   </div>
 
