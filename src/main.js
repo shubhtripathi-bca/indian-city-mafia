@@ -583,6 +583,38 @@ let gameStarted = false;
 let isPaused = false;
 let inCar = false;
 let activeCar = playerCar.group;
+// --- Driveable Hills (Off-road Terrain) ---
+function getTerrainHeight(x, z) {
+  // Sirf city ke bahar (radius > 430) smooth pahadiyan banengi, city flat rahegi
+  const distFromCenter = Math.hypot(x, z);
+  if (distFromCenter < 430) return 0;
+  const blend = THREE.MathUtils.clamp((distFromCenter - 430) / 140, 0, 1);
+  const wave =
+    Math.sin(x * 0.012) * Math.cos(z * 0.012) * 14 +
+    Math.sin((x + z) * 0.025) * 5 +
+    8;
+  return Math.max(0, wave * blend);
+}
+
+// 3D Off-road Hill Terrain Mesh (Halka aur smooth FPS)
+const hillGeo = new THREE.PlaneGeometry(1400, 1400, 48, 48);
+hillGeo.rotateX(-Math.PI / 2);
+const hillPos = hillGeo.attributes.position;
+for (let i = 0; i < hillPos.count; i++) {
+  const vx = hillPos.getX(i);
+  const vz = hillPos.getZ(i);
+  hillPos.setY(i, getTerrainHeight(vx, vz) - 0.15); // road ke neeche seamless blend
+}
+hillGeo.computeVertexNormals();
+const hillMat = new THREE.MeshStandardMaterial({
+  color: 0x3f6212,
+  roughness: 0.95,
+  metalness: 0.05
+});
+const hillMesh = new THREE.Mesh(hillGeo, hillMat);
+hillMesh.receiveShadow = true;
+scene.add(hillMesh);
+
 let health = 100;
 let carHealth = 100;
 let money = 500;
@@ -733,6 +765,9 @@ function drawFullMap() {
     fullMapCtx.beginPath(); fullMapCtx.moveTo(toX(activePos.x), toY(activePos.z)); fullMapCtx.lineTo(toX(destination.x), toY(destination.z)); fullMapCtx.stroke();
     fullMapCtx.setLineDash([]);
   }
+    minimapCtx.fillStyle = '#ff6b1a';
+  minimapCtx.beginPath(); minimapCtx.arc(cx, cy, 4, 0, Math.PI * 2); minimapCtx.fill();
+  
   fullMapCtx.fillStyle = '#ff6b1a';
   fullMapCtx.beginPath(); fullMapCtx.arc(toX(activePos.x), toY(activePos.z), 5.5, 0, Math.PI * 2); fullMapCtx.fill();
 }
@@ -861,6 +896,9 @@ function animate(now) {
       playerCar.group.position.x = THREE.MathUtils.clamp(playerCar.group.position.x + fwd.x * carSpeed * dt, -WORLD_LIMIT, WORLD_LIMIT);
       playerCar.group.position.z = THREE.MathUtils.clamp(playerCar.group.position.z + fwd.z * carSpeed * dt, -WORLD_LIMIT, WORLD_LIMIT);
       resolveBuildingCollision(playerCar.group.position, 2.2);
+      const groundY = getTerrainHeight(playerCar.group.position.x, playerCar.group.position.z);
+playerCar.group.position.y = THREE.MathUtils.lerp(playerCar.group.position.y, groundY, 0.2);
+      
 
       speedValue.textContent = Math.round(Math.abs(carSpeed) * 2.8);
       carHealthBar.style.width = `${carHealth}%`;
@@ -874,8 +912,10 @@ function animate(now) {
       playerGroup.position.z = THREE.MathUtils.clamp(playerGroup.position.z + dir.z * moveZ * speed * dt, -WORLD_LIMIT, WORLD_LIMIT);
       resolveBuildingCollision(playerGroup.position, 0.8);
       playerVelY -= 20 * dt;
-      playerGroup.position.y = Math.max(0, playerGroup.position.y + playerVelY * dt);
-      if (playerGroup.position.y === 0) playerVelY = 0;
+      const pGroundY = getTerrainHeight(playerGroup.position.x, playerGroup.position.z);
+playerGroup.position.y = Math.max(pGroundY, playerGroup.position.y + playerVelY * dt);
+if (playerGroup.position.y === pGroundY) playerVelY = 0;
+      
 
       const nearCar = playerGroup.position.distanceTo(playerCar.group.position) < 6.5;
       enterCarBtn.classList.toggle('hidden', !nearCar);
