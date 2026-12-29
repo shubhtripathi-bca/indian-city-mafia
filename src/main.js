@@ -507,8 +507,9 @@ const trafficCars = [];
 
 // 1. Heavy VIP Cars (Sirf 1-1 spawn hongi taaki phone lag na kare)
 const vipCars = [
-  { path: './assets/models/bmw.glb', name: 'BMW E34', pos: [12, 0, 18], scale: 1.0, maxSpeed: 68 },
-  { path: './assets/models/audi.glb', name: 'Audi RS6', pos: [-12, 0, 18], scale: 1.0, maxSpeed: 74 }
+    { path: './assets/models/bmw_e34_stance_style.glb', name: 'BMW E34', pos: [12, 0, 18], scale: 1.0, maxSpeed: 68 },
+  { path: './assets/models/2020_audi_rs6_avant (1).glb', name: 'Audi RS6', pos: [-12, 0, 18], scale: 1.0, maxSpeed: 74 }
+  
 ];
 
 vipCars.forEach((vip) => {
