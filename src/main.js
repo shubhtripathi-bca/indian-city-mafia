@@ -582,6 +582,7 @@ const npcManager = new NPCManager(scene, eventBus, colliders);
 let gameStarted = false;
 let isPaused = false;
 let inCar = false;
+let activeCar = playerCar.group;
 let health = 100;
 let carHealth = 100;
 let money = 500;
