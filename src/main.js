@@ -532,12 +532,28 @@ trafficLoader.load('./assets/models/car.glb', (gltf) => {
     driverHead.position.set(-0.35, 1.35, 0.1);
     car.add(driverHead);
 
-    const laneZ = i % 2 === 0 ? 5 : -5;
-    car.position.set(-450 + i * 48, 0, laneZ);
-    car.rotation.y = i % 2 === 0 ? Math.PI / 2 : -Math.PI / 2;
-    car.userData = { speed: 8 + (i % 5) * 2.5, dir: i % 2 === 0 ? 1 : -1 };
-    scene.add(car);
-    trafficCars.push(car);
+     // Poore city ki sabhi 5 horizontal + 5 vertical roads par spread karo
+ const roadCoord = ROAD_COORDS[i % ROAD_COORDS.length];
+ const isHorizontal = i < 10;
+ const laneOffset = i % 2 === 0 ? 5 : -5;
+ const dir = i % 2 === 0 ? 1 : -1;
+
+ if (isHorizontal) {
+   car.position.set(-480 + (i * 95), 0, roadCoord + laneOffset);
+   car.rotation.y = dir === 1 ? Math.PI / 2 : -Math.PI / 2;
+ } else {
+   car.position.set(roadCoord + laneOffset, 0, -480 + ((i - 10) * 95));
+   car.rotation.y = dir === 1 ? 0 : Math.PI;
+ }
+
+ car.userData = {
+   speed: 10 + (i % 4) * 3,
+   dir,
+   axis: isHorizontal ? 'x' : 'z'
+ };
+ scene.add(car);
+ trafficCars.push(car);
+
   }
 });
 
