@@ -429,6 +429,7 @@ for (let i = -140; i <= 140; i += 35) {
 addBox(-340, 9, -405, 68, 18, 24, 0xe2e8f0);
 addBox(-290, 22, -405, 10, 44, 10, 0xcbd5e1);
 addSignBoard(-340, 20, -390, 26, 4, 'CITY AIRPORT', '#0284c7');
+const solidColliders = [];
 
 // 6. MOUNTAINS & FOREST (North-East District)
 const mtMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.96 });
@@ -505,9 +506,10 @@ function attachVehicleSprite(vehicle, url) {
 attachVehicleSprite(trafficCar1, './assets/sprites/auto-rickshaw.png');
 attachVehicleSprite(trafficCar2, './assets/sprites/hatchback.png');
 
+
 const vehicleLoader = new GLTFLoader();
 const trafficCars = [];
-const solidColliders = []; // Pahad, Buildings, Traffic Lights ke liye
+
 
 
 // Helper: Kisi bhi GLB model ko exact real-world size (targetLength) par auto-scale karne ke liye
