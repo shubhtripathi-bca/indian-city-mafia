@@ -436,6 +436,8 @@ const mtMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.96 
   const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), mtMat);
   cone.position.set(x, h / 2, z);
   chunkForPos(x, z).add(cone);
+  solidColliders.push(new THREE.Box3().setFromObject(cone));
+  
 });
 
 // GTA 5 Style Tall Palm Trees lining Main Roads & Beach
@@ -505,6 +507,8 @@ attachVehicleSprite(trafficCar2, './assets/sprites/hatchback.png');
 
 const vehicleLoader = new GLTFLoader();
 const trafficCars = [];
+const solidColliders = []; // Pahad, Buildings, Traffic Lights ke liye
+
 
 // Helper: Kisi bhi GLB model ko exact real-world size (targetLength) par auto-scale karne ke liye
 function normalizeVehicle(model, targetLength = 4.6) {
@@ -931,6 +935,34 @@ function animate(now) {
       playerCar.group.position.x = THREE.MathUtils.clamp(playerCar.group.position.x + fwd.x * carSpeed * dt, -WORLD_LIMIT, WORLD_LIMIT);
       playerCar.group.position.z = THREE.MathUtils.clamp(playerCar.group.position.z + fwd.z * carSpeed * dt, -WORLD_LIMIT, WORLD_LIMIT);
       resolveBuildingCollision(playerCar.group.position, 2.2);
+      // 1. Traffic Cars & Bus se collision (aar-paar na nikle)
+for (let i = 0; i < trafficCars.length; i++) {
+  const other = trafficCars[i];
+  const dx = playerCar.group.position.x - other.position.x;
+  const dz = playerCar.group.position.z - other.position.z;
+  const dist = Math.hypot(dx, dz);
+  const minDist = other.userData?.type === 'BUS' ? 5.8 : 4.0;
+  if (dist > 0.001 && dist < minDist) {
+    const push = minDist - dist;
+    playerCar.group.position.x += (dx / dist) * push * 0.7;
+    playerCar.group.position.z += (dz / dist) * push * 0.7;
+    carSpeed *= 0.25;
+  }
+}
+
+// 2. Pahad (solidColliders) se collision
+const pCarBox = new THREE.Box3().setFromObject(playerCar.group).expandByScalar(-0.2);
+for (let i = 0; i < solidColliders.length; i++) {
+  if (pCarBox.intersectsBox(solidColliders[i])) {
+    if (playerCar.group.userData.lastSafePos) {
+      playerCar.group.position.copy(playerCar.group.userData.lastSafePos);
+    }
+    carSpeed *= -0.2;
+    break;
+  }
+}
+playerCar.group.userData.lastSafePos = playerCar.group.position.clone();
+
       const groundY = getTerrainHeight(playerCar.group.position.x, playerCar.group.position.z);
 playerCar.group.position.y = THREE.MathUtils.lerp(playerCar.group.position.y, groundY, 0.2);
       
