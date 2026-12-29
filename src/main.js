@@ -502,60 +502,79 @@ function attachVehicleSprite(vehicle, url) {
 }
 attachVehicleSprite(trafficCar1, './assets/sprites/auto-rickshaw.png');
 attachVehicleSprite(trafficCar2, './assets/sprites/hatchback.png');
-// --- 1 GLB Model se 20 Alag Color Wali Chalti Cars + Driver ---
+// --- 1 GLB Model se 50 Lightweight Cars (Shared Materials + Smooth FPS) ---
 const trafficLoader = new GLTFLoader();
 const carColors = [
   0xe11d48, 0x2563eb, 0xfacc15, 0x16a34a, 0x0f172a,
   0xffffff, 0xf97316, 0x9333ea, 0x06b6d4, 0x64748b
 ];
+const sharedBodyMats = carColors.map((hex) => new THREE.MeshStandardMaterial({
+  color: hex, roughness: 0.35, metalness: 0.4
+}));
+const driverHeadGeo = new THREE.BoxGeometry(0.38, 0.38, 0.38);
+const driverHeadMat = new THREE.MeshStandardMaterial({ color: 0xd9a077 });
+
 const trafficCars = [];
+const TOTAL_CARS = 50; // 40 ya 50 rakh sakte ho
 
 trafficLoader.load('./assets/models/car.glb', (gltf) => {
   const baseCar = gltf.scene;
-  for (let i = 0; i < 20; i++) {
+  const carTypes = [
+    { type: 'SPORTS', scale: [1.06, 0.84, 1.16], speed: 15, maxSpeed: 62 },
+    { type: 'SUV', scale: [1.18, 1.24, 1.12], speed: 10, maxSpeed: 46 },
+    { type: 'SEDAN', scale: [1.0, 1.0, 1.0], speed: 12, maxSpeed: 50 }
+  ];
+
+  for (let i = 0; i < TOTAL_CARS; i++) {
     const car = baseCar.clone(true);
-    const color = carColors[i % carColors.length];
+    const bodyMat = sharedBodyMats[i % sharedBodyMats.length];
+
     car.traverse((node) => {
       if (node.isMesh && node.material) {
-        node.material = node.material.clone();
-        if (!node.name.toLowerCase().includes('wheel') && !node.name.toLowerCase().includes('glass')) {
-          node.material.color.setHex(color);
+        const name = node.name.toLowerCase();
+        if (!name.includes('wheel') && !name.includes('glass')) {
+          node.material = bodyMat; // Shared material = zero extra memory!
         }
-        node.castShadow = true;
+        node.castShadow = false; // Mobile FPS boost
       }
     });
-    // Car ke andar driver ka head
-    const driverHead = new THREE.Mesh(
-      new THREE.BoxGeometry(0.38, 0.38, 0.38),
-      new THREE.MeshStandardMaterial({ color: 0xd9a077 })
-    );
+
+    const spec = carTypes[i % carTypes.length];
+    car.scale.set(spec.scale[0], spec.scale[1], spec.scale[2]);
+
+    // Shared geometry/material se driver head
+    const driverHead = new THREE.Mesh(driverHeadGeo, driverHeadMat);
     driverHead.position.set(-0.35, 1.35, 0.1);
     car.add(driverHead);
 
-     // Poore city ki sabhi 5 horizontal + 5 vertical roads par spread karo
- const roadCoord = ROAD_COORDS[i % ROAD_COORDS.length];
- const isHorizontal = i < 10;
- const laneOffset = i % 2 === 0 ? 5 : -5;
- const dir = i % 2 === 0 ? 1 : -1;
+    // 5 horizontal + 5 vertical roads par spread
+    const roadCoord = ROAD_COORDS[i % ROAD_COORDS.length];
+    const isHorizontal = i < TOTAL_CARS / 2;
+    const laneOffset = i % 2 === 0 ? 5 : -5;
+    const dir = i % 2 === 0 ? 1 : -1;
+    const slot = Math.floor(i / 2);
 
- if (isHorizontal) {
-   car.position.set(-480 + (i * 95), 0, roadCoord + laneOffset);
-   car.rotation.y = dir === 1 ? Math.PI / 2 : -Math.PI / 2;
- } else {
-   car.position.set(roadCoord + laneOffset, 0, -480 + ((i - 10) * 95));
-   car.rotation.y = dir === 1 ? 0 : Math.PI;
- }
+    if (isHorizontal) {
+      car.position.set(-600 + ((slot * 95) % 1200), 0, roadCoord + laneOffset);
+      car.rotation.y = dir === 1 ? Math.PI / 2 : -Math.PI / 2;
+    } else {
+      car.position.set(roadCoord + laneOffset, 0, -600 + ((slot * 95) % 1200));
+      car.rotation.y = dir === 1 ? 0 : Math.PI;
+    }
 
- car.userData = {
-   speed: 10 + (i % 4) * 3,
-   dir,
-   axis: isHorizontal ? 'x' : 'z'
- };
- scene.add(car);
- trafficCars.push(car);
-
+    car.userData = {
+      speed: spec.speed + (i % 3) * 1.5,
+      maxSpeed: spec.maxSpeed,
+      type: spec.type,
+      dir,
+      axis: isHorizontal ? 'x' : 'z',
+      hijacked: false
+    };
+    scene.add(car);
+    trafficCars.push(car);
   }
 });
+
 
 const npcManager = new NPCManager(scene, eventBus, colliders);
 
@@ -791,7 +810,9 @@ function animate(now) {
   lastTime = now;
 
     if (gameStarted && !isPaused) {
+        const focusPos = inCar ? activeCar.position : playerGroup.position;
     trafficCars.forEach((car) => {
+      if (car.userData.hijacked) { car.visible = true; return; }
       if (car.userData.axis === 'z') {
         car.position.z += car.userData.dir * car.userData.speed * dt;
         if (car.position.z > 640) car.position.z = -640;
@@ -801,7 +822,11 @@ function animate(now) {
         if (car.position.x > 640) car.position.x = -640;
         if (car.position.x < -640) car.position.x = 640;
       }
+      // 260m se door wali cars hide (smooth FPS ke liye)
+      const distSq = car.position.distanceToSquared(focusPos);
+      car.visible = distSq < 67600; // 260 * 260
     });
+
 
                                   
     trafficCar1.group.position.x += 12 * dt;
