@@ -536,22 +536,77 @@ vipCars.forEach((vip) => {
   });
 });
 
+const vehicleLoader = new GLTFLoader();
+const trafficCars = [];
+
+// Helper: Kisi bhi GLB model ko exact real-world size (targetLength) par auto-scale karne ke liye
+function normalizeVehicle(model, targetLength = 4.6) {
+  const box = new THREE.Box3().setFromObject(model);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+
+  const maxDim = Math.max(size.x, size.y, size.z);
+  if (maxDim > 0) {
+    const s = targetLength / maxDim;
+    model.scale.set(s, s, s);
+  }
+
+  // Zameen par bilkul sahi tikane ke liye (tyres road ko chhuein, hawa ya zameen mein na dhasein)
+  model.updateMatrixWorld(true);
+  const newBox = new THREE.Box3().setFromObject(model);
+  model.position.y -= newBox.min.y;
+}
+
+// 1. Heavy VIP Cars (Sirf 1-1 spawn hongi)
+const vipCars = [
+  { path: './assets/models/bmw_e34_stance_style.glb', name: 'BMW E34', pos: [12, 0, 18], targetLength: 4.8, maxSpeed: 68 },
+  { path: './assets/models/2020_audi_rs6_avant (1).glb', name: 'Audi RS6', pos: [-12, 0, 18], targetLength: 4.9, maxSpeed: 74 }
+];
+
+vipCars.forEach((vip) => {
+  vehicleLoader.load(vip.path, (gltf) => {
+    const car = gltf.scene;
+    normalizeVehicle(car, vip.targetLength);
+    car.position.x = vip.pos[0];
+    car.position.z = vip.pos[2];
+
+    car.traverse((node) => {
+      if (node.isMesh) {
+        node.castShadow = false;
+        node.receiveShadow = true;
+      }
+    });
+    car.userData = {
+      type: 'VIP',
+      name: vip.name,
+      speed: 0,
+      maxSpeed: vip.maxSpeed,
+      hijacked: false,
+      isStatic: true
+    };
+    scene.add(car);
+    trafficCars.push(car);
+  });
+});
+
 // 2. Lightweight Traffic Cars (Poore city mein chalengi)
 const trafficModels = [
-  { path: './assets/models/police-car.glb', type: 'POLICE', count: 8, speed: 15, maxSpeed: 60, scale: 1.0 },
-  { path: './assets/models/taxi.glb', type: 'TAXI', count: 10, speed: 12, maxSpeed: 50, scale: 1.0 },
-  { path: './assets/models/suv.glb', type: 'SUV', count: 10, speed: 11, maxSpeed: 48, scale: 1.0 },
-  { path: './assets/models/ambulance.glb', type: 'AMBULANCE', count: 4, speed: 14, maxSpeed: 55, scale: 1.0 },
-  { path: './assets/models/bus.glb', type: 'BUS', count: 4, speed: 8, maxSpeed: 38, scale: 1.0 }
+  { path: './assets/models/police-car.glb', type: 'POLICE', count: 8, speed: 15, maxSpeed: 60, targetLength: 4.6 },
+  { path: './assets/models/taxi.glb', type: 'TAXI', count: 10, speed: 12, maxSpeed: 50, targetLength: 4.5 },
+  { path: './assets/models/suv.glb', type: 'SUV', count: 10, speed: 11, maxSpeed: 48, targetLength: 4.8 },
+  { path: './assets/models/ambulance.glb', type: 'AMBULANCE', count: 4, speed: 14, maxSpeed: 55, targetLength: 5.5 },
+  { path: './assets/models/bus.glb', type: 'BUS', count: 4, speed: 8, maxSpeed: 38, targetLength: 9.0 }
 ];
 
 let spawnIndex = 0;
 trafficModels.forEach((m) => {
   vehicleLoader.load(m.path, (gltf) => {
     const baseCar = gltf.scene;
+    normalizeVehicle(baseCar, m.targetLength);
+    const groundY = baseCar.position.y;
+
     for (let i = 0; i < m.count; i++) {
       const car = baseCar.clone(true);
-      car.scale.set(m.scale, m.scale, m.scale);
 
       const roadCoord = ROAD_COORDS[spawnIndex % ROAD_COORDS.length];
       const isHorizontal = spawnIndex % 2 === 0;
@@ -559,10 +614,10 @@ trafficModels.forEach((m) => {
       const dir = i % 2 === 0 ? 1 : -1;
 
       if (isHorizontal) {
-        car.position.set(-600 + ((spawnIndex * 95) % 1200), 0, roadCoord + laneOffset);
+        car.position.set(-600 + ((spawnIndex * 95) % 1200), groundY, roadCoord + laneOffset);
         car.rotation.y = dir === 1 ? Math.PI / 2 : -Math.PI / 2;
       } else {
-        car.position.set(roadCoord + laneOffset, 0, -600 + ((spawnIndex * 95) % 1200));
+        car.position.set(roadCoord + laneOffset, groundY, -600 + ((spawnIndex * 95) % 1200));
         car.rotation.y = dir === 1 ? 0 : Math.PI;
       }
 
@@ -588,8 +643,6 @@ trafficModels.forEach((m) => {
     }
   });
 });
-
-
 
 const npcManager = new NPCManager(scene, eventBus, colliders);
 
