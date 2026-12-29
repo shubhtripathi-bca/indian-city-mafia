@@ -502,78 +502,92 @@ function attachVehicleSprite(vehicle, url) {
 }
 attachVehicleSprite(trafficCar1, './assets/sprites/auto-rickshaw.png');
 attachVehicleSprite(trafficCar2, './assets/sprites/hatchback.png');
-// --- 1 GLB Model se 50 Lightweight Cars (Shared Materials + Smooth FPS) ---
-const trafficLoader = new GLTFLoader();
-const carColors = [
-  0xe11d48, 0x2563eb, 0xfacc15, 0x16a34a, 0x0f172a,
-  0xffffff, 0xf97316, 0x9333ea, 0x06b6d4, 0x64748b
-];
-const sharedBodyMats = carColors.map((hex) => new THREE.MeshStandardMaterial({
-  color: hex, roughness: 0.35, metalness: 0.4
-}));
-const driverHeadGeo = new THREE.BoxGeometry(0.38, 0.38, 0.38);
-const driverHeadMat = new THREE.MeshStandardMaterial({ color: 0xd9a077 });
-
+const vehicleLoader = new GLTFLoader();
 const trafficCars = [];
-const TOTAL_CARS = 50; // 40 ya 50 rakh sakte ho
 
-trafficLoader.load('./assets/models/car.glb', (gltf) => {
-  const baseCar = gltf.scene;
-  const carTypes = [
-    { type: 'SPORTS', scale: [1.06, 0.84, 1.16], speed: 15, maxSpeed: 62 },
-    { type: 'SUV', scale: [1.18, 1.24, 1.12], speed: 10, maxSpeed: 46 },
-    { type: 'SEDAN', scale: [1.0, 1.0, 1.0], speed: 12, maxSpeed: 50 }
-  ];
+// 1. Heavy VIP Cars (Sirf 1-1 spawn hongi taaki phone lag na kare)
+const vipCars = [
+  { path: './assets/models/bmw.glb', name: 'BMW E34', pos: [12, 0, 18], scale: 1.0, maxSpeed: 68 },
+  { path: './assets/models/audi.glb', name: 'Audi RS6', pos: [-12, 0, 18], scale: 1.0, maxSpeed: 74 }
+];
 
-  for (let i = 0; i < TOTAL_CARS; i++) {
-    const car = baseCar.clone(true);
-    const bodyMat = sharedBodyMats[i % sharedBodyMats.length];
-
+vipCars.forEach((vip) => {
+  vehicleLoader.load(vip.path, (gltf) => {
+    const car = gltf.scene;
+    car.position.set(vip.pos[0], vip.pos[1], vip.pos[2]);
+    car.scale.set(vip.scale, vip.scale, vip.scale);
     car.traverse((node) => {
-      if (node.isMesh && node.material) {
-        const name = node.name.toLowerCase();
-        if (!name.includes('wheel') && !name.includes('glass')) {
-          node.material = bodyMat; // Shared material = zero extra memory!
-        }
-        node.castShadow = false; // Mobile FPS boost
+      if (node.isMesh) {
+        node.castShadow = false;
+        node.receiveShadow = true;
       }
     });
-
-    const spec = carTypes[i % carTypes.length];
-    car.scale.set(spec.scale[0], spec.scale[1], spec.scale[2]);
-
-    // Shared geometry/material se driver head
-    const driverHead = new THREE.Mesh(driverHeadGeo, driverHeadMat);
-    driverHead.position.set(-0.35, 1.35, 0.1);
-    car.add(driverHead);
-
-    // 5 horizontal + 5 vertical roads par spread
-    const roadCoord = ROAD_COORDS[i % ROAD_COORDS.length];
-    const isHorizontal = i < TOTAL_CARS / 2;
-    const laneOffset = i % 2 === 0 ? 5 : -5;
-    const dir = i % 2 === 0 ? 1 : -1;
-    const slot = Math.floor(i / 2);
-
-    if (isHorizontal) {
-      car.position.set(-600 + ((slot * 95) % 1200), 0, roadCoord + laneOffset);
-      car.rotation.y = dir === 1 ? Math.PI / 2 : -Math.PI / 2;
-    } else {
-      car.position.set(roadCoord + laneOffset, 0, -600 + ((slot * 95) % 1200));
-      car.rotation.y = dir === 1 ? 0 : Math.PI;
-    }
-
     car.userData = {
-      speed: spec.speed + (i % 3) * 1.5,
-      maxSpeed: spec.maxSpeed,
-      type: spec.type,
-      dir,
-      axis: isHorizontal ? 'x' : 'z',
-      hijacked: false
+      type: 'VIP',
+      name: vip.name,
+      speed: 0,
+      maxSpeed: vip.maxSpeed,
+      hijacked: false,
+      isStatic: true
     };
     scene.add(car);
     trafficCars.push(car);
-  }
+  });
 });
+
+// 2. Lightweight Traffic Cars (Poore city mein chalengi)
+const trafficModels = [
+  { path: './assets/models/police-car.glb', type: 'POLICE', count: 8, speed: 15, maxSpeed: 60, scale: 1.0 },
+  { path: './assets/models/taxi.glb', type: 'TAXI', count: 10, speed: 12, maxSpeed: 50, scale: 1.0 },
+  { path: './assets/models/suv.glb', type: 'SUV', count: 10, speed: 11, maxSpeed: 48, scale: 1.0 },
+  { path: './assets/models/ambulance.glb', type: 'AMBULANCE', count: 4, speed: 14, maxSpeed: 55, scale: 1.0 },
+  { path: './assets/models/bus.glb', type: 'BUS', count: 4, speed: 8, maxSpeed: 38, scale: 1.0 }
+];
+
+let spawnIndex = 0;
+trafficModels.forEach((m) => {
+  vehicleLoader.load(m.path, (gltf) => {
+    const baseCar = gltf.scene;
+    for (let i = 0; i < m.count; i++) {
+      const car = baseCar.clone(true);
+      car.scale.set(m.scale, m.scale, m.scale);
+
+      const roadCoord = ROAD_COORDS[spawnIndex % ROAD_COORDS.length];
+      const isHorizontal = spawnIndex % 2 === 0;
+      const laneOffset = i % 2 === 0 ? 5 : -5;
+      const dir = i % 2 === 0 ? 1 : -1;
+
+      if (isHorizontal) {
+        car.position.set(-600 + ((spawnIndex * 95) % 1200), 0, roadCoord + laneOffset);
+        car.rotation.y = dir === 1 ? Math.PI / 2 : -Math.PI / 2;
+      } else {
+        car.position.set(roadCoord + laneOffset, 0, -600 + ((spawnIndex * 95) % 1200));
+        car.rotation.y = dir === 1 ? 0 : Math.PI;
+      }
+
+      car.traverse((node) => {
+        if (node.isMesh) {
+          node.castShadow = false;
+        }
+      });
+
+      car.userData = {
+        type: m.type,
+        speed: m.speed + (i % 3) * 1.2,
+        maxSpeed: m.maxSpeed,
+        dir,
+        axis: isHorizontal ? 'x' : 'z',
+        hijacked: false,
+        isStatic: false
+      };
+
+      scene.add(car);
+      trafficCars.push(car);
+      spawnIndex++;
+    }
+  });
+});
+
 
 
 const npcManager = new NPCManager(scene, eventBus, colliders);
