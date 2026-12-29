@@ -502,39 +502,6 @@ function attachVehicleSprite(vehicle, url) {
 }
 attachVehicleSprite(trafficCar1, './assets/sprites/auto-rickshaw.png');
 attachVehicleSprite(trafficCar2, './assets/sprites/hatchback.png');
-const vehicleLoader = new GLTFLoader();
-const trafficCars = [];
-
-// 1. Heavy VIP Cars (Sirf 1-1 spawn hongi taaki phone lag na kare)
-const vipCars = [
-    { path: './assets/models/bmw_e34_stance_style.glb', name: 'BMW E34', pos: [12, 0, 18], scale: 1.0, maxSpeed: 68 },
-  { path: './assets/models/2020_audi_rs6_avant (1).glb', name: 'Audi RS6', pos: [-12, 0, 18], scale: 1.0, maxSpeed: 74 }
-  
-];
-
-vipCars.forEach((vip) => {
-  vehicleLoader.load(vip.path, (gltf) => {
-    const car = gltf.scene;
-    car.position.set(vip.pos[0], vip.pos[1], vip.pos[2]);
-    car.scale.set(vip.scale, vip.scale, vip.scale);
-    car.traverse((node) => {
-      if (node.isMesh) {
-        node.castShadow = false;
-        node.receiveShadow = true;
-      }
-    });
-    car.userData = {
-      type: 'VIP',
-      name: vip.name,
-      speed: 0,
-      maxSpeed: vip.maxSpeed,
-      hijacked: false,
-      isStatic: true
-    };
-    scene.add(car);
-    trafficCars.push(car);
-  });
-});
 
 const vehicleLoader = new GLTFLoader();
 const trafficCars = [];
