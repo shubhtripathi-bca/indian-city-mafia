@@ -790,11 +790,19 @@ function animate(now) {
   const dt = Math.min((now - lastTime) / 1000, 0.05);
   lastTime = now;
 
-  if (gameStarted && !isPaused) { trafficCars.forEach((car) => {
-   car.position.x += car.userData.dir * car.userData.speed * dt;
-   if (car.position.x > 640) car.position.x = -640;
-   if (car.position.x < -640) car.position.x = 640;
- });
+    if (gameStarted && !isPaused) {
+    trafficCars.forEach((car) => {
+      if (car.userData.axis === 'z') {
+        car.position.z += car.userData.dir * car.userData.speed * dt;
+        if (car.position.z > 640) car.position.z = -640;
+        if (car.position.z < -640) car.position.z = 640;
+      } else {
+        car.position.x += car.userData.dir * car.userData.speed * dt;
+        if (car.position.x > 640) car.position.x = -640;
+        if (car.position.x < -640) car.position.x = 640;
+      }
+    });
+
                                   
     trafficCar1.group.position.x += 12 * dt;
     if (trafficCar1.group.position.x > 640) trafficCar1.group.position.x = -640;
